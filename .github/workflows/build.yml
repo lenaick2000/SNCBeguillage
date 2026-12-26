@@ -1,0 +1,25 @@
+name: Compiler le mod
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decompresser le zip
+        run: |
+          unzip -o -q "$(ls *.zip | head -n 1)" -d mod
+          echo "DOSSIER=$(dirname "$(find mod -name build.gradle | head -n 1)")" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '7.6.4'
+      - name: Compiler
+        run: gradle build --stacktrace
+        working-directory: ${{ env.DOSSIER }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aiguillages
+          path: ${{ env.DOSSIER }}/build/libs/*.jar
