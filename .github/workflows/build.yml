@@ -17,8 +17,16 @@ jobs:
         with:
           gradle-version: '7.6.4'
       - name: Compiler
-        run: gradle build --stacktrace
         working-directory: ${{ env.DOSSIER }}
+        run: |
+          set -o pipefail
+          gradle build --stacktrace 2>&1 | tee build.log
+      - name: Montrer l'erreur
+        if: failure()
+        working-directory: ${{ env.DOSSIER }}
+        run: |
+          msg=$(grep -E -A4 'error:|What went wrong|Caused by' build.log | head -n 60 | sed 's/%/%25/g' | awk '{printf "%s%%0A",$0}')
+          echo "::error title=Journal::$msg"
       - uses: actions/upload-artifact@v4
         with:
           name: aiguillages
